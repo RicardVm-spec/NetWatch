@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn>=0.29
+pysnmp>=7.0
+asyncssh>=2.14
+websockets>=12
+reportlab>=4.0

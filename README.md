@@ -14,6 +14,7 @@ NetWatch polls routers and switches over SNMP, shows their status on a live dash
 
 ![NetWatch dashboard]<img width="1917" height="972" alt="Captura de pantalla 2026-12-05 061934" src="https://github.com/user-attachments/assets/47b3b622-2cd5-4dd6-8171-33396dd3894f" />
 
+**Download:** get the latest Windows build from the [Releases page](https://github.com/RicardVm-spec/NetWatch/releases).
 
 ## Features
 

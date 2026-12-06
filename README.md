@@ -12,6 +12,9 @@ A lightweight tool in the spirit of Zabbix or DNA Center that runs on a single P
 
 NetWatch polls routers and switches over SNMP, shows their status on a live dashboard, draws the network topology automatically from CDP neighbors, lets you open each device's command line over SSH without leaving the page, and generates PDF reports. It was built as a learning project and tested against real Cisco IOS equipment, including a Cisco 2811 router running IOS 12.4.
 
+![NetWatch dashboard]<img width="1917" height="972" alt="Captura de pantalla 2026-12-05 061934" src="https://github.com/user-attachments/assets/47b3b622-2cd5-4dd6-8171-33396dd3894f" />
+
+
 ## Features
 
 - **SNMP monitoring (v2c):** interface status, inbound/outbound traffic with charts, uptime, and the IP address of each port.

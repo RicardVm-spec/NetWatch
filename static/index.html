@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetWatch</title>
+<link rel="icon" href="/static/icon.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/xterm.css">
+<script src="/static/chart.umd.js"></script>
+<script src="/static/xterm.js"></script>
+<script src="/static/addon-fit.js"></script>
+<style>
+:root{--bg:#e8edf1;--panel:#fff;--ink:#16232e;--mute:#5d6f7c;--line:#d3dce3;--accent:#0b6e99;--ok:#2f7d4f;--warn:#b7791f;--crit:#b42318;--top:52px}
+:root[data-theme=dark]{--bg:#10181e;--panel:#18232b;--ink:#e6edf2;--mute:#8fa3b1;--line:#2a3a46;--accent:#4db3dd;--ok:#5fc08a;--warn:#e0a53b;--crit:#f2776b;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:5;height:var(--top);display:flex;align-items:center;gap:28px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px}.brand img{width:28px;height:28px}
+nav{display:flex;gap:4px;height:100%}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:0 16px;color:var(--mute)}
+nav button.sel{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - var(--top))}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px 0;display:flex;flex-direction:column;position:sticky;top:var(--top);height:calc(100vh - var(--top));align-self:start;overflow-y:auto}
+.dev{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:10px 20px;cursor:pointer;border-left:3px solid transparent}
+.dev:hover,.dev.sel{background:var(--bg)}.dev.sel{border-left-color:var(--accent)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);display:inline-block;flex:none}.green{background:var(--ok)}.yellow{background:var(--warn)}.red{background:var(--crit)}.gray{background:var(--mute)}
+.hbig{width:14px;height:14px;margin-right:6px;vertical-align:-1px}.hstat{display:inline-flex;align-items:center}
+.legend{display:grid;gap:4px;padding:10px 20px;color:var(--mute);font-size:12.5px}.legend span{display:flex;align-items:center;gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px}.card b{display:block;font-size:26px;line-height:1.2}.card span{color:var(--mute);font-size:13px}
+.dev small{display:block;color:var(--mute)}
+.badge{background:var(--crit);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{background:var(--crit);border-color:var(--crit);color:#fff}
+button.small{padding:3px 10px;font-size:13px}
+button:focus-visible,input:focus-visible,.dev:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+aside>button{margin:8px 20px 0}.legend{margin-top:auto}
+main,.page{padding:24px 32px;min-width:0}
+h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:20px}
+.prob{display:grid;grid-template-columns:90px 1fr auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.plist{max-height:360px;overflow-y:auto}.phead,.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.phead{margin-bottom:10px}.phead h2{margin:0}.head{margin-bottom:16px}.head h2{font-size:22px;margin:0}
+.sev-critical{color:var(--crit);font-weight:600}.sev-warning{color:var(--warn);font-weight:600}.muted{color:var(--mute)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;border-top:0}.n{text-align:right}
+tr.row{cursor:pointer}tr.row:hover td,tr.row.sel td{background:var(--bg)}
+.chartbox{height:260px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}.opt:first-of-type{border-top:0}
+.opt p{margin:2px 0 0;color:var(--mute)}.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}.seg .sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.topo-wrap{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px 24px}
+.topo-left{min-width:0}
+.cli{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0;height:calc(100vh - var(--top) - 40px);position:sticky;top:calc(var(--top) + 20px);overflow:hidden}
+.cli-empty{margin:auto;max-width:320px;text-align:center;color:var(--mute);padding:24px;font-size:15px}
+.cli-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}.cli-bar strong{flex:1}
+#term{flex:1;min-height:0;padding:8px 4px 4px 8px}
+@media(max-width:1000px){.topo-wrap{grid-template-columns:1fr}.cli{position:static;height:480px}}
+svg.topo{width:100%;height:calc(100vh - var(--top) - 170px);min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:8px;touch-action:none}
+svg text{font-family:inherit;fill:var(--ink)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:24px;width:360px}dialog::backdrop{background:#0008}
+label{display:block;margin-bottom:12px;color:var(--mute)}
+input{display:block;width:100%;margin-top:4px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main,.page{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/static/icon.png" alt="">NetWatch</div>
+  <nav id="tabs"></nav>
+</header>
+
+<div id="v-dash" class="layout">
+  <aside><div id="devs"></div><div class="legend" id="legend"></div><button id="add" data-i18n="add_device"></button></aside>
+  <main><div class="panel" id="problems"></div><div id="detail"></div></main>
+</div>
+<div id="v-topo" hidden><div class="topo-wrap"><div class="topo-left" id="topo-left"></div><div class="cli" id="cli"></div></div></div>
+<div id="v-report" class="page" hidden></div>
+<div id="v-opts" class="page" hidden></div>
+
+<dialog id="cdlg">
+  <form method="dialog" id="cform">
+    <h2 id="cdlg-title"></h2>
+    <label><span data-i18n="cli_user"></span><input name="user" required autocomplete="off"></label>
+    <label><span data-i18n="cli_pass"></span><input name="password" type="password" required autocomplete="off"></label>
+    <label><span data-i18n="cli_port"></span><input name="port" type="number" value="22" min="1" max="65535"></label>
+    <p id="cli-err" class="sev-critical" style="margin:0"></p>
+    <div class="actions"><button type="button" id="ccancel" data-i18n="cancel"></button><button class="primary" data-i18n="cli_connect"></button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2 data-i18n="dlg_title"></h2>
+    <label><span data-i18n="dlg_name"></span><input name="name" autocomplete="off"></label>
+    <label><span data-i18n="dlg_host"></span><input name="host" required autocomplete="off"></label>
+    <label><span data-i18n="dlg_comm"></span><input name="community" value="public" required></label>
+    <label><span data-i18n="dlg_int"></span><input name="interval" type="number" min="5" value="30"></label>
+    <div class="actions"><button type="button" id="cancel" data-i18n="cancel"></button><button class="primary" data-i18n="add"></button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, props = {}, ...kids) => { const e = Object.assign(document.createElement(t), props); kids.flat().forEach(k => e.append(k)); return e; };
+const api = (p, o) => fetch('/api' + p, o).then(r => r.json());
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- Idiomas ---------- */
+const I18N = {
+ es: {tab_dash:'Dashboard', tab_topo:'Topología', tab_opts:'Opciones', add_device:'Agregar dispositivo', add:'Agregar', cancel:'Cancelar',
+  dlg_title:'Agregar dispositivo SNMP', dlg_name:'Nombre (opcional)', dlg_host:'Dirección IP o host', dlg_comm:'Comunidad SNMP v2c', dlg_int:'Intervalo de consulta (segundos)',
+  no_devices:'Aún no hay dispositivos. Agrega uno para empezar a monitorear.', problems:'Problemas activos', discard:'Descartar', discard_all:'Descartar todos',
+  confirm_discard:'¿Descartar los {0} problemas activos?\nVolverán a aparecer solo si se resuelven y vuelven a ocurrir.', all_ok:'Todo en orden. No hay problemas activos.',
+  critical:'Crítico', warning:'Aviso', iface:'Interfaz', state:'Estado', ip:'Dirección IP', in:'Entrada', out:'Salida', active:'Activa', downs:'Caída',
+  no_ifaces:'Sin interfaces todavía. Se descubren en la primera consulta SNMP.', del:'Eliminar', confirm_del:'¿Eliminar {0} y su historial?',
+  offline:'Sin respuesta · último dato {0}', online:'En línea · {0}', waiting:'Esperando primera lectura', traffic:'Tráfico de la interfaz seleccionada (última hora)',
+  s_ago:'hace {0} s', m_ago:'hace {0} min', h_ago:'hace {0} h', d_ago:'hace {0} d',
+  topo_title:'Topología de red', topo_sub:'Descubierta con vecinos CDP. Arrastra los equipos para reorganizarlos.',
+  topo_empty:'Aún no hay vecinos CDP. Verifica que CDP esté activo en los equipos Cisco (cdp run) y espera un ciclo de consulta.', relayout:'Reorganizar',
+  not_mon:'no monitoreado', opt_lang:'Idioma', opt_lang_d:'Idioma de la interfaz.', opt_theme:'Tema', opt_theme_d:'Alterna entre modo claro y oscuro.', light:'Claro', dark:'Oscuro',
+  opt_off:'Apagar NetWatch', opt_off_d:'Detiene el servidor y el monitoreo. Para volver a usarlo hay que abrir la aplicación otra vez.', off_btn:'Apagar herramienta',
+  confirm_off:'¿Apagar NetWatch? El monitoreo se detendrá hasta que vuelvas a abrir la aplicación.', stopped:'NetWatch se apagó', stopped_d:'Ya puedes cerrar esta pestaña. Para volver a usarlo, abre la aplicación otra vez.',
+  Dispositivo_inalcanzable:'Dispositivo inalcanzable', Interfaz_caida:'Interfaz caída',
+  cli_empty:'Haz clic sobre un dispositivo del mapa para acceder a su CLI.', cli_unmon:'Ese equipo no está monitoreado. Agrégalo desde el Dashboard para acceder a su CLI.',
+  cli_user:'Usuario', cli_pass:'Contraseña', cli_port:'Puerto SSH', cli_connect:'Conectar', cli_open_title:'Acceder a la CLI de {0}', cli_connecting:'Conectando a {0}…',
+  cli_auth_err:'Usuario o contraseña incorrectos.', cli_conn_err:'No se pudo conectar: {0}', cli_close:'Cerrar sesión', cli_detail:'Ver en Dashboard', cli_ended:'Sesión terminada',
+  cli_switch:'Ya hay una sesión abierta. ¿Cerrarla y abrir otra?',
+  tab_report:'Reporte', h_green:'Conectado', h_yellow:'Con problemas', h_red:'Sin conexión', h_gray:'Sin datos', h_never:'Nunca ha respondido',
+  rep_title:'Generar reporte', rep_desc:'Crea un PDF con la lista de dispositivos, el resumen de salud de las interfaces y la topología al momento de generarlo.',
+  rs_devices:'Dispositivos', rs_conn:'Conectados', rs_prob:'Con problemas', rs_lost:'Sin conexión', rs_never:'Nunca respondieron', rs_alerts:'Alertas activas',
+  rep_health:'Salud de interfaces', rep_pct:'{0}% de las interfaces están en up/up ({1} de {2})', rep_nodata:'Sin datos de interfaces todavía.',
+  rep_btn:'Generar PDF', rep_generating:'Generando…', rep_done:'Reporte generado. Revisa tus descargas.', rep_err:'No se pudo generar el reporte.',
+  cli_hostkey_new:'Huella SSH registrada para este equipo: {0}', cli_hostkey_changed:'La huella SSH de {0} cambió. El equipo pudo ser reconfigurado o reemplazado, o alguien podría estar suplantándolo. Por seguridad no se envió la contraseña.', cli_trust_new:'Confiar en la nueva huella y reintentar'},
+ en: {tab_dash:'Dashboard', tab_topo:'Topology', tab_opts:'Options', add_device:'Add device', add:'Add', cancel:'Cancel',
+  dlg_title:'Add SNMP device', dlg_name:'Name (optional)', dlg_host:'IP address or host', dlg_comm:'SNMP v2c community', dlg_int:'Polling interval (seconds)',
+  no_devices:'No devices yet. Add one to start monitoring.', problems:'Active problems', discard:'Dismiss', discard_all:'Dismiss all',
+  confirm_discard:'Dismiss all {0} active problems?\nThey will only reappear if they resolve and happen again.', all_ok:'All good. No active problems.',
+  critical:'Critical', warning:'Warning', iface:'Interface', state:'Status', ip:'IP address', in:'Inbound', out:'Outbound', active:'Up', downs:'Down',
+  no_ifaces:'No interfaces yet. They are discovered on the first SNMP poll.', del:'Delete', confirm_del:'Delete {0} and its history?',
+  offline:'No response · last data {0}', online:'Online · {0}', waiting:'Waiting for first reading', traffic:'Selected interface traffic (last hour)',
+  s_ago:'{0} s ago', m_ago:'{0} min ago', h_ago:'{0} h ago', d_ago:'{0} d ago',
+  topo_title:'Network topology', topo_sub:'Discovered through CDP neighbors. Drag devices to rearrange them.',
+  topo_empty:'No CDP neighbors yet. Make sure CDP is enabled on the Cisco devices (cdp run) and wait for a polling cycle.', relayout:'Rearrange',
+  not_mon:'not monitored', opt_lang:'Language', opt_lang_d:'Interface language.', opt_theme:'Theme', opt_theme_d:'Switch between light and dark mode.', light:'Light', dark:'Dark',
+  opt_off:'Shut down NetWatch', opt_off_d:'Stops the server and monitoring. To use it again, open the application again.', off_btn:'Shut down',
+  confirm_off:'Shut down NetWatch? Monitoring will stop until you open the application again.', stopped:'NetWatch has been shut down', stopped_d:'You can close this tab now. To use it again, open the application again.',
+  Dispositivo_inalcanzable:'Device unreachable', Interfaz_caida:'Interface down',
+  cli_empty:'Click a device on the map to access its CLI.', cli_unmon:'That device is not monitored. Add it from the Dashboard to access its CLI.',
+  cli_user:'Username', cli_pass:'Password', cli_port:'SSH port', cli_connect:'Connect', cli_open_title:'Access the CLI of {0}', cli_connecting:'Connecting to {0}…',
+  cli_auth_err:'Wrong username or password.', cli_conn_err:'Could not connect: {0}', cli_close:'Close session', cli_detail:'View in Dashboard', cli_ended:'Session ended',
+  cli_switch:'A session is already open. Close it and open another?',
+  tab_report:'Report', h_green:'Connected', h_yellow:'Has problems', h_red:'Connection lost', h_gray:'No data', h_never:'Never responded',
+  rep_title:'Generate report', rep_desc:'Creates a PDF with the device list, the interface health summary and the topology at the moment it is generated.',
+  rs_devices:'Devices', rs_conn:'Connected', rs_prob:'With problems', rs_lost:'Connection lost', rs_never:'Never responded', rs_alerts:'Active alerts',
+  rep_health:'Interface health', rep_pct:'{0}% of interfaces are up/up ({1} of {2})', rep_nodata:'No interface data yet.',
+  rep_btn:'Generate PDF', rep_generating:'Generating…', rep_done:'Report generated. Check your downloads.', rep_err:'Could not generate the report.',
+  cli_hostkey_new:'SSH fingerprint registered for this device: {0}', cli_hostkey_changed:'The SSH fingerprint of {0} changed. The device may have been reconfigured or replaced, or someone may be impersonating it. For safety the password was not sent.', cli_trust_new:'Trust the new fingerprint and retry'}
+};
+let lang = store.get('nw_lang') || ((navigator.language || 'es').startsWith('en') ? 'en' : 'es');
+const t = (k, ...a) => (I18N[lang][k] ?? k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const trigName = n => ({'Dispositivo inalcanzable': t('Dispositivo_inalcanzable'), 'Interfaz caída': t('Interfaz_caida')}[n] || n);
+function applyStatic() { document.documentElement.lang = lang; document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n)); }
+
+let cli = null, pendingNode = null, phKey = 'cli_empty';
+/* ---------- Tema ---------- */
+let theme = store.get('nw_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function applyTheme() { document.documentElement.dataset.theme = theme; if (cli) cli.term.options.theme = termTheme(); }
+applyTheme();
+
+/* ---------- Utilidades ---------- */
+const fmtBps = v => v == null ? '—' : v >= 1e9 ? (v/1e9).toFixed(2)+' Gbps' : v >= 1e6 ? (v/1e6).toFixed(1)+' Mbps' : v >= 1e3 ? (v/1e3).toFixed(1)+' kbps' : Math.round(v)+' bps';
+const fmtUp = s => { if (s == null) return '—'; const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`; };
+const ago = ts => { const s = Math.floor(Date.now()/1000 - ts); return s < 60 ? t('s_ago', s) : s < 3600 ? t('m_ago', Math.floor(s/60)) : s < 86400 ? t('h_ago', Math.floor(s/3600)) : t('d_ago', Math.floor(s/86400)); };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* ---------- Estado (círculo de color) ---------- */
+const HCOL = {green: 'green', yellow: 'yellow', red: 'red', gray: 'gray'};
+const healthLabel = d => d.status === 'never' ? t('h_never') : t('h_' + d.health);
+function renderLegend() { const L = $('#legend'); if (L) L.replaceChildren(...['green', 'yellow', 'red', 'gray'].map(k => el('span', {}, el('i', {className: 'dot ' + k}), t('h_' + k)))); }
+
+/* ---------- Pestañas ---------- */
+const TABS = [['dash', 'tab_dash'], ['topo', 'tab_topo'], ['report', 'tab_report'], ['opts', 'tab_opts']];
+let tab = TABS.some(x => '#' + x[0] === location.hash) ? location.hash.slice(1) : 'dash';
+let sel = null, selIf = null, chart = null;
+function renderTabs() {
+  $('#tabs').replaceChildren(...TABS.map(([id, key]) => el('button', {className: id === tab ? 'sel' : '', textContent: t(key), onclick: () => { tab = id; location.hash = id; renderTabs(); refresh(); if (id === 'topo') requestAnimationFrame(fitCli); }})));
+  $('#v-dash').hidden = tab !== 'dash'; $('#v-topo').hidden = tab !== 'topo'; $('#v-report').hidden = tab !== 'report'; $('#v-opts').hidden = tab !== 'opts';
+  renderLegend();
+}
+
+/* ---------- Dashboard ---------- */
+async function loadDevices() {
+  const devs = await api('/devices');
+  if (sel == null && devs.length) sel = devs[0].id;
+  const box = $('#devs'); box.replaceChildren();
+  if (!devs.length) box.append(el('p', {className: 'muted', style: 'padding:0 20px', textContent: t('no_devices')}));
+  devs.forEach(d => {
+    const row = el('div', {className: 'dev' + (d.id === sel ? ' sel' : ''), tabIndex: 0, onclick: () => { sel = d.id; selIf = null; refresh(); }},
+      el('span', {className: 'dot ' + (HCOL[d.health] || 'gray'), title: healthLabel(d)}),
+      el('div', {}, d.name || d.host, el('small', {textContent: d.host + ' · ' + fmtUp(d.uptime)})),
+      d.problems ? el('span', {className: 'badge', textContent: d.problems}) : '');
+    row.onkeydown = e => { if (e.key === 'Enter') row.click(); };
+    box.append(row);
+  });
+  return devs;
+}
+async function loadProblems() {
+  const ps = await api('/problems?active=true');
+  const box = $('#problems');
+  const head = el('div', {className: 'phead'}, el('h2', {textContent: t('problems') + (ps.length ? ` (${ps.length})` : '')}));
+  if (ps.length) head.append(el('button', {className: 'small', textContent: t('discard_all'), onclick: async () => {
+    if (confirm(t('confirm_discard', ps.length))) { await api('/problems/dismiss-all', {method: 'POST'}); refresh(); } }}));
+  box.replaceChildren(head);
+  if (!ps.length) { box.append(el('div', {className: 'muted', textContent: t('all_ok')})); return; }
+  const list = el('div', {className: 'plist'});
+  ps.forEach(p => list.append(el('div', {className: 'prob'},
+    el('span', {className: 'sev-' + p.severity, textContent: p.severity === 'critical' ? t('critical') : t('warning')}),
+    el('div', {}, `${p.device || p.host}: ${trigName(p.trigger)}`, el('div', {className: 'muted', textContent: p.key})),
+    el('span', {className: 'muted', textContent: ago(p.started)}),
+    el('button', {className: 'small', textContent: t('discard'), onclick: async () => { await api(`/problems/${p.id}/dismiss`, {method: 'POST'}); refresh(); }}))));
+  box.append(list);
+}
+async function loadDetail(devs) {
+  const d = devs.find(x => x.id === sel), box = $('#detail');
+  if (!d) { box.replaceChildren(); return; }
+  const ifs = await api(`/devices/${d.id}/interfaces`);
+  if (selIf == null && ifs.length) selIf = ifs[0].idx;
+  const tbl = el('table', {}, el('tr', {}, el('th', {textContent: t('iface')}), el('th', {textContent: t('state')}), el('th', {textContent: t('ip')}), el('th', {className: 'n', textContent: t('in')}), el('th', {className: 'n', textContent: t('out')})));
+  ifs.forEach(i => tbl.append(el('tr', {className: 'row' + (i.idx === selIf ? ' sel' : ''), onclick: () => { selIf = i.idx; refresh(); }},
+    el('td', {textContent: i.descr}),
+    el('td', {textContent: i.up == null ? '—' : i.up ? t('active') : t('downs'), className: i.up === 0 ? 'sev-warning' : ''}),
+    el('td', {textContent: (i.ips && i.ips.length) ? i.ips.join(', ') : '—', className: (i.ips && i.ips.length) ? '' : 'muted'}),
+    el('td', {className: 'n', textContent: fmtBps(i.in_bps)}), el('td', {className: 'n', textContent: fmtBps(i.out_bps)}))));
+  const del = el('button', {textContent: t('del'), onclick: async () => { if (confirm(t('confirm_del', d.name || d.host))) { await api('/devices/' + d.id, {method: 'DELETE'}); sel = null; refresh(); } }});
+  box.replaceChildren(
+    el('div', {className: 'head'}, el('h2', {textContent: d.name || d.host}),
+      el('span', {className: 'hstat'}, el('i', {className: 'dot hbig ' + (HCOL[d.health] || 'gray')}), el('b', {textContent: healthLabel(d)}), el('span', {className: 'muted', style: 'margin-left:10px', textContent: d.status === 'down' ? t('offline', ago(d.last_seen)) : d.status === 'up' ? t('online', ago(d.last_seen)) : d.status === 'never' ? '' : t('waiting')})), del),
+    el('div', {className: 'panel'}, ifs.length ? tbl : el('span', {className: 'muted', textContent: t('no_ifaces')})),
+    el('div', {className: 'panel'}, el('h2', {textContent: t('traffic')}), el('div', {className: 'chartbox'}, el('canvas', {id: 'cv'}))));
+  if (selIf != null) drawChart(d.id, selIf);
+}
+async function drawChart(id, idx) {
+  const [i, o] = await Promise.all([api(`/devices/${id}/metrics?key=${encodeURIComponent(`if.in_bps[${idx}]`)}&minutes=60`), api(`/devices/${id}/metrics?key=${encodeURIComponent(`if.out_bps[${idx}]`)}&minutes=60`)]);
+  const ds = (label, rows, color) => ({label, data: rows.map(r => ({x: r.ts*1000, y: r.value/1e6})), borderColor: color, backgroundColor: color, pointRadius: 0, borderWidth: 2, tension: .25});
+  chart?.destroy();
+  chart = new Chart($('#cv'), {type: 'line', data: {datasets: [ds(t('in'), i, css('--accent')), ds(t('out'), o, css('--warn'))]},
+    options: {animation: false, maintainAspectRatio: false, parsing: false, interaction: {mode: 'index', intersect: false},
+      scales: {x: {type: 'linear', ticks: {callback: v => new Date(v).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}), color: css('--mute')}, grid: {color: css('--line')}},
+               y: {title: {display: true, text: 'Mbps', color: css('--mute')}, beginAtZero: true, ticks: {color: css('--mute')}, grid: {color: css('--line')}}},
+      plugins: {legend: {labels: {color: css('--ink')}}}}});
+}
+
+/* ---------- Topología ---------- */
+const NS = 'http://www.w3.org/2000/svg', W = 1000, H = 560;
+const sv = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); kids.forEach(x => e.append(x)); return e; };
+let topoPos = {}, topoData = {nodes: [], links: []}, drag = null;
+function layout(nodes, links, fresh) {
+  nodes.forEach(n => { if (!topoPos[n.id] || fresh) topoPos[n.id] = {x: W/2 + (Math.random()-.5)*300, y: H/2 + (Math.random()-.5)*200}; });
+  for (let it = 0; it < 300; it++) {
+    const f = {}; nodes.forEach(n => f[n.id] = {x: 0, y: 0});
+    for (let a = 0; a < nodes.length; a++) for (let b = a+1; b < nodes.length; b++) {
+      const pa = topoPos[nodes[a].id], pb = topoPos[nodes[b].id];
+      let dx = pa.x-pb.x, dy = pa.y-pb.y; const d2 = Math.max(dx*dx+dy*dy, 100), d = Math.sqrt(d2), k = 25000/d2;
+      f[nodes[a].id].x += dx/d*k; f[nodes[a].id].y += dy/d*k; f[nodes[b].id].x -= dx/d*k; f[nodes[b].id].y -= dy/d*k; }
+    links.forEach(l => { const pa = topoPos[l.a], pb = topoPos[l.b]; if (!pa || !pb) return;
+      const dx = pb.x-pa.x, dy = pb.y-pa.y, d = Math.max(Math.hypot(dx, dy), 1), k = (d-240)*.03;
+      f[l.a].x += dx/d*k; f[l.a].y += dy/d*k; f[l.b].x -= dx/d*k; f[l.b].y -= dy/d*k; });
+    nodes.forEach(n => { const p = topoPos[n.id]; f[n.id].x += (W/2-p.x)*.01; f[n.id].y += (H/2-p.y)*.01;
+      p.x = Math.min(W-90, Math.max(90, p.x + f[n.id].x*.5)); p.y = Math.min(H-40, Math.max(40, p.y + f[n.id].y*.5)); });
+  }
+}
+function paintTopo() {
+  const svg = $('#topo-svg'); if (!svg) return; svg.replaceChildren();
+  const P = id => topoPos[id];
+  topoData.links.forEach(l => { const a = P(l.a), b = P(l.b); if (!a || !b) return;
+    svg.append(sv('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: css('--mute'), 'stroke-width': 2}));
+    const lab = (p, q, txt) => svg.append(sv('text', {x: p.x+(q.x-p.x)*.3, y: p.y+(q.y-p.y)*.3 - 4, 'text-anchor': 'middle', 'font-size': 10.5, style: `fill:${css('--mute')};paint-order:stroke;stroke:${css('--panel')};stroke-width:3px`}, document.createTextNode(txt)));
+    lab(a, b, l.a_port); lab(b, a, l.b_port); });
+  topoData.nodes.forEach(n => { const p = P(n.id); if (!p) return;
+    const col = {green: css('--ok'), yellow: css('--warn'), red: css('--crit')}[n.health] || css('--mute');
+    const g = sv('g', {transform: `translate(${p.x},${p.y})`, style: n.monitored ? 'cursor:pointer' : 'cursor:grab'});
+    g.append(sv('rect', {x: -82, y: -27, width: 164, height: 54, rx: 9, fill: css('--panel'), stroke: col, 'stroke-width': 2, 'stroke-dasharray': n.monitored ? '' : '5 4'}));
+    g.append(sv('circle', {cx: 68, cy: -13, r: 5, fill: col}));
+    g.append(sv('text', {y: -3, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600}, document.createTextNode((n.label || '').slice(0, 22))));
+    g.append(sv('text', {y: 15, 'text-anchor': 'middle', 'font-size': 11, style: `fill:${css('--mute')}`}, document.createTextNode(n.ip || (n.monitored ? '' : t('not_mon')))));
+    g.addEventListener('pointerdown', e => { drag = {id: n.id, moved: false, n}; e.preventDefault(); });
+    svg.append(g); });
+}
+addEventListener('pointermove', e => { if (!drag) return; const svg = $('#topo-svg'); if (!svg) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  topoPos[drag.id] = {x: Math.min(W-90, Math.max(90, q.x)), y: Math.min(H-40, Math.max(40, q.y))}; drag.moved = true; paintTopo(); });
+addEventListener('pointerup', () => { if (drag && !drag.moved) { if (drag.n.monitored) openCli(drag.n); else if (!cli) setPlaceholder('cli_unmon'); } drag = null; });
+async function drawTopo(fresh = false) {
+  const box = $('#topo-left');
+  if (drag) return;
+  const data = await api('/topology'); const known = new Set(Object.keys(topoPos));
+  const added = data.nodes.some(n => !known.has(n.id));
+  topoData = data; if (added || fresh) layout(data.nodes, data.links, fresh);
+  box.replaceChildren(
+    el('div', {className: 'head'}, el('div', {}, el('h2', {textContent: t('topo_title')}), el('span', {className: 'muted', textContent: t('topo_sub')})),
+      el('button', {textContent: t('relayout'), onclick: () => drawTopo(true)})),
+    data.links.length ? sv('svg', {id: 'topo-svg', class: 'topo', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet'})
+                      : el('div', {className: 'panel muted', textContent: t('topo_empty')}));
+  paintTopo();
+  if (cli) requestAnimationFrame(fitCli);
+}
+
+/* ---------- CLI (terminal SSH en el navegador) ---------- */
+const termTheme = () => theme === 'dark' ? {background: '#0b1217', foreground: '#e6edf2', cursor: '#4db3dd'} : {background: '#ffffff', foreground: '#16232e', cursor: '#0b6e99', selectionBackground: '#b6d4e6'};
+function setPlaceholder(key, ...a) { phKey = key; $('#cli').replaceChildren(el('div', {className: 'cli-empty', textContent: t(key, ...a), style: key === 'cli_conn_err' ? 'color:var(--crit)' : ''})); }
+function fitCli() {
+  if (!cli || !$('#term') || !$('#term').clientWidth) return;
+  try { cli.fit.fit(); if (cli.ws.readyState === 1) cli.ws.send(JSON.stringify({t: 'resize', c: cli.term.cols, r: cli.term.rows})); } catch {}
+}
+function closeCli() {
+  if (cli) { cli.ended = true; try { cli.ws.close(); } catch {} cli.ro.disconnect(); cli.term.dispose(); cli = null; }
+  setPlaceholder('cli_empty');
+}
+function openCli(n) {
+  if (cli && cli.n.id === n.id) { cli.term.focus(); return; }
+  if (cli && !confirm(t('cli_switch'))) return;
+  closeCli(); pendingNode = n;
+  $('#cdlg-title').textContent = t('cli_open_title', n.label); $('#cli-err').textContent = '';
+  $('#cform').reset(); $('#cdlg').showModal(); $('#cform').elements.user.focus();
+}
+function showHostkeyWarning(n, fp) {
+  $('#cli').replaceChildren(el('div', {className: 'cli-empty'}, el('p', {className: 'sev-critical', textContent: t('cli_hostkey_changed', n.label)}),
+    el('p', {className: 'muted', textContent: fp || ''}),
+    el('button', {textContent: t('cli_trust_new'), onclick: async () => { await api(`/devices/${n.device_id}/hostkey`, {method: 'DELETE'}); setPlaceholder('cli_empty'); openCli(n); }})));
+}
+function startCli(n, user, password, port) {
+  const bar = el('div', {className: 'cli-bar'}, el('strong', {textContent: `${n.label} · ${n.ip}`}),
+    el('button', {className: 'small', textContent: t('cli_detail'), onclick: () => { sel = n.device_id; selIf = null; tab = 'dash'; location.hash = 'dash'; renderTabs(); refresh(); }}),
+    el('button', {className: 'small', textContent: t('cli_close'), onclick: closeCli}));
+  const holder = el('div', {id: 'term'});
+  $('#cli').replaceChildren(bar, holder);
+  const term = new Terminal({cursorBlink: true, fontFamily: 'ui-monospace, Consolas, "Courier New", monospace', fontSize: 13, theme: termTheme()});
+  const fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open(holder); fit.fit(); term.focus();
+  term.writeln(t('cli_connecting', n.label));
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/cli/${n.device_id}`);
+  ws.binaryType = 'arraybuffer';
+  const ro = new ResizeObserver(() => requestAnimationFrame(fitCli)); ro.observe(holder);
+  cli = {n, ws, term, fit, ro, ended: false};
+  ws.onopen = () => ws.send(JSON.stringify({user, password, port, cols: term.cols, rows: term.rows}));
+  ws.onmessage = ev => {
+    if (typeof ev.data !== 'string') { term.write(new Uint8Array(ev.data)); return; }
+    const m = JSON.parse(ev.data);
+    if (m.error === 'auth') { closeCli(); pendingNode = n; $('#cform').reset(); $('#cdlg-title').textContent = t('cli_open_title', n.label); $('#cli-err').textContent = t('cli_auth_err'); $('#cdlg').showModal(); }
+    else if (m.error === 'hostkey') { closeCli(); showHostkeyWarning(n, m.detail); }
+    else if (m.error) { closeCli(); setPlaceholder('cli_conn_err', m.detail || ''); }
+    else if (m.info === 'hostkey_new') { term.writeln(t('cli_hostkey_new', m.fingerprint)); }
+    else if (m.closed) { term.writeln(`\r\n[${t('cli_ended')}]`); }
+  };
+  ws.onclose = () => { if (cli && cli.ws === ws && !cli.ended) { cli.ended = true; term.writeln(`\r\n[${t('cli_ended')}]`); } };
+  term.onData(d => { if (ws.readyState === 1) ws.send(JSON.stringify({t: 'in', d})); });
+}
+$('#cform').onsubmit = e => {
+  const f = Object.fromEntries(new FormData(e.target)); e.target.reset();
+  if (pendingNode) startCli(pendingNode, f.user, f.password, +f.port || 22);
+};
+$('#ccancel').onclick = () => { $('#cdlg').close(); pendingNode = null; };
+
+/* ---------- Reporte ---------- */
+let reporting = false;
+async function renderReport() {
+  if (reporting) return;
+  const x = await api('/report/summary'), box = $('#v-report');
+  const card = (k, v, c) => el('div', {className: 'card'}, el('b', {textContent: v, style: c ? `color:var(--${c})` : ''}), el('span', {textContent: t(k)}));
+  const msg = el('p', {className: 'muted'}), btn = el('button', {className: 'primary', textContent: t('rep_btn'), onclick: () => makeReport(btn, msg)});
+  box.replaceChildren(el('div', {className: 'panel'}, el('h2', {textContent: t('rep_title')}), el('p', {className: 'muted', textContent: t('rep_desc')}),
+    el('div', {className: 'cards'}, card('rs_devices', x.devices), card('rs_conn', x.connected, 'ok'), card('rs_prob', x.with_problems, 'warn'), card('rs_lost', x.lost, 'crit'), card('rs_never', x.never), card('rs_alerts', x.active_problems, 'warn')),
+    el('h2', {textContent: t('rep_health')}),
+    el('p', {textContent: x.percent == null ? t('rep_nodata') : t('rep_pct', x.percent, x.up_up, x.interfaces)}),
+    btn, msg));
+}
+async function makeReport(btn, msg) {
+  btn.disabled = true; reporting = true; msg.className = 'muted'; msg.textContent = t('rep_generating');
+  try {
+    const data = await api('/topology');
+    if (data.nodes.some(n => !topoPos[n.id])) { topoData = data; layout(data.nodes, data.links, false); }
+    const positions = Object.fromEntries(data.nodes.filter(n => topoPos[n.id]).map(n => [n.id, topoPos[n.id]]));
+    const r = await fetch('/api/report', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lang, positions})});
+    if (!r.ok) throw new Error(r.status);
+    const url = URL.createObjectURL(await r.blob());
+    const a = el('a', {href: url, download: `NetWatch_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.pdf`});
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 15000);
+    msg.textContent = t('rep_done');
+  } catch (e) { msg.className = 'sev-critical'; msg.textContent = t('rep_err'); }
+  finally { btn.disabled = false; reporting = false; }
+}
+
+/* ---------- Opciones ---------- */
+function renderOpts() {
+  const seg = (items, cur, on) => el('div', {className: 'seg'}, items.map(([v, label]) => el('button', {className: v === cur ? 'sel' : '', textContent: label, onclick: () => on(v)})));
+  $('#v-opts').replaceChildren(el('div', {className: 'panel'},
+    el('div', {className: 'opt'}, el('div', {}, el('strong', {textContent: t('opt_lang')}), el('p', {textContent: t('opt_lang_d')})),
+      seg([['es', 'Español'], ['en', 'English']], lang, v => { lang = v; store.set('nw_lang', v); applyStatic(); renderTabs(); renderOpts(); if (!cli) setPlaceholder(phKey); refresh(); })),
+    el('div', {className: 'opt'}, el('div', {}, el('strong', {textContent: t('opt_theme')}), el('p', {textContent: t('opt_theme_d')})),
+      seg([['light', t('light')], ['dark', t('dark')]], theme, v => { theme = v; store.set('nw_theme', v); applyTheme(); renderOpts(); refresh(); })),
+    el('div', {className: 'opt'}, el('div', {}, el('strong', {textContent: t('opt_off')}), el('p', {textContent: t('opt_off_d')})),
+      el('button', {className: 'danger', textContent: t('off_btn'), onclick: async () => {
+        if (!confirm(t('confirm_off'))) return;
+        try { await fetch('/api/shutdown', {method: 'POST', headers: {'X-NetWatch': '1'}}); } catch {}
+        document.body.replaceChildren(el('div', {style: 'padding:80px 24px;text-align:center'}, el('h2', {textContent: t('stopped'), style: 'font-size:22px'}), el('p', {className: 'muted', textContent: t('stopped_d')})));
+        clearInterval(timer); }}))));
+}
+
+/* ---------- Arranque ---------- */
+async function refresh() {
+  if (tab === 'dash') { const devs = await loadDevices(); await Promise.all([loadProblems(), loadDetail(devs)]); }
+  else if (tab === 'topo') await drawTopo();
+  else if (tab === 'report') await renderReport();
+}
+$('#add').onclick = () => $('#dlg').showModal();
+$('#cancel').onclick = () => $('#dlg').close();
+$('#form').onsubmit = async e => {
+  const f = Object.fromEntries(new FormData(e.target));
+  const r = await api('/devices', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...f, interval: +f.interval})});
+  sel = r.id; selIf = null; e.target.reset(); refresh();
+};
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.some(x => x[0] === h) && h !== tab) { tab = h; renderTabs(); refresh(); } });
+applyStatic(); renderTabs(); renderOpts(); setPlaceholder('cli_empty'); refresh();
+const timer = setInterval(refresh, 15000);
+</script>
+</body>
+</html>

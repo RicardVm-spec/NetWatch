@@ -14,6 +14,7 @@ NetWatch consulta routers y switches por SNMP, muestra su estado en un panel en 
 
 ![NetWatch dashboard] <img width="1917" height="972" alt="Captura de pantalla 2026-12-05 061934" src="https://github.com/user-attachments/assets/5bf007ee-3651-450f-b83f-60db338e4007" />
 
+**Descargar:** obtenga la última compilación de Windows desde [Releases page](https://github.com/RicardVm-spec/NetWatch/releases).
 
 ## Características
 

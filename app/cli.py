@@ -58,7 +58,8 @@ async def cli_ws(ws: WebSocket, did: int):
         # Mismas opciones (incluidos cifrados CBC y HMAC-SHA1) que la conexión real: los IOS antiguos
         # solo ofrecen esos algoritmos y sin ellos fallaría ya en este primer paso.
         key = await asyncio.wait_for(asyncssh.get_server_host_key(
-            host, port=port, options=asyncssh.SSHClientConnectionOptions(**algs)), 15)
+            host, port=port, options=asyncssh.SSHClientConnectionOptions(**algs),
+            kex_algs=algs.get("kex_algs", ()), server_host_key_algs=algs.get("server_host_key_algs", ())), 15)
         if key is None:
             return await _err(ws, "conn", "el equipo no presentó clave SSH")
         fp = key.get_fingerprint("sha256")

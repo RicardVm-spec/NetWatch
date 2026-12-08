@@ -10,6 +10,8 @@ Una herramienta ligera, en la línea de Zabbix o DNA Center, que corre en una so
 ![Estado](https://img.shields.io/badge/estado-MVP-orange)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
+**⬇️ Descarga:** obtén el ejecutable para Windows en la [página de Releases](https://github.com/RicardVm-spec/NetWatch/releases). No necesitas Python.
+
 NetWatch consulta routers y switches por SNMP, muestra su estado en un panel en vivo, dibuja la topología automáticamente con los vecinos CDP, permite abrir la línea de comandos de cada equipo por SSH sin salir de la página y genera reportes en PDF. Nació como un proyecto de aprendizaje y se probó con equipos Cisco IOS reales, incluido un router Cisco 2811 con IOS 12.4.
 
 ![NetWatch dashboard] <img width="1917" height="972" alt="Captura de pantalla 2026-12-05 061934" src="https://github.com/user-attachments/assets/5bf007ee-3651-450f-b83f-60db338e4007" />
